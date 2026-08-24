@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <AssemblyName>PsychroPrint</AssemblyName>
+    <RootNamespace>PsychroPrint</RootNamespace>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationIcon>Assets\PsychroPrint.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <Authors>Rushikesh Patil and PsychroPrint contributors</Authors>
+    <Description>High-fidelity IP psychrometric chart printer powered by PsychroLib.</Description>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="PsychroLib" Version="2.5.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\PsychroPrint-logo.png" />
+    <Resource Include="Assets\PsychroPrint.ico" />
+  </ItemGroup>
+</Project>

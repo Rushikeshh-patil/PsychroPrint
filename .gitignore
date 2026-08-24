@@ -1,0 +1,21 @@
+# Visual Studio and .NET build output
+.vs/
+**/bin/
+**/obj/
+*.user
+*.suo
+TestResults/
+
+# Restored packages and portable builds
+.packages/
+dist/
+
+# Generated verification artifacts
+output/pdf/*.pdf
+output/pdf/*.png
+
+# Local application and editor state
+*.log
+*.tmp
+.idea/
+.vscode/

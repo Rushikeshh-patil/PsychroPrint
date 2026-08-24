@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: "If you use PsychroPrint in published work, please cite this software and PsychroLib as described in THIRD_PARTY_NOTICES.md."
+title: "PsychroPrint"
+type: software
+authors:
+  - family-names: "Patil"
+    given-names: "Rushikesh"
+repository-code: "https://github.com/Rushikeshh-patil/PsychroPrint"
+license: MIT
+version: 1.0.0
+date-released: 2026-08-24

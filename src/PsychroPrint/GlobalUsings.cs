@@ -1,0 +1,13 @@
+global using System;
+global using System.Collections.Generic;
+global using System.IO;
+global using System.Linq;
+global using System.Threading;
+global using System.Threading.Tasks;
+global using Application = System.Windows.Application;
+global using Button = System.Windows.Controls.Button;
+global using Color = System.Windows.Media.Color;
+global using Pen = System.Windows.Media.Pen;
+global using Point = System.Windows.Point;
+global using Size = System.Windows.Size;
+global using TextBox = System.Windows.Controls.TextBox;
