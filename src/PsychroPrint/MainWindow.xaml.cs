@@ -15,6 +15,7 @@ namespace PsychroPrint;
 
 public partial class MainWindow : Window
 {
+    private const double GrainsPerPound = 7000.0;
     private readonly PsychrometricChartBuilder _chartBuilder = new();
     private readonly ObservableCollection<StatePoint> _statePoints = [];
     private readonly ColorPresetStore _colorPresetStore = ColorPresetStore.CreateDefault();
@@ -23,6 +24,7 @@ public partial class MainWindow : Window
     private ChartBuildResult? _currentResult;
     private ChartSettings? _currentSettings;
     private bool _changingColorPreset;
+    private HumidityRatioUnit _displayedHumidityRatioUnit = HumidityRatioUnit.GrainsPerPound;
 
     private sealed record PaletteField(
         string Key,
@@ -85,6 +87,34 @@ public partial class MainWindow : Window
     {
         if (CustomSizePanel is not null)
             CustomSizePanel.IsEnabled = (PaperCombo.SelectedItem as PaperSizeOption)?.IsCustom == true;
+        if (IsLoaded)
+            RefreshPreview(showErrors: false);
+    }
+
+    private void HumidityRatioUnit_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (HumidityRatioUnitCombo is null || MaxHumidityBox is null || MaxHumidityLabel is null)
+            return;
+
+        var selectedUnit = HumidityRatioUnitCombo.SelectedIndex == 1
+            ? HumidityRatioUnit.PoundsPerPound
+            : HumidityRatioUnit.GrainsPerPound;
+
+        if (selectedUnit != _displayedHumidityRatioUnit && TryParseNumber(MaxHumidityBox, out var displayedMaximum))
+        {
+            var convertedMaximum = selectedUnit == HumidityRatioUnit.PoundsPerPound
+                ? displayedMaximum / GrainsPerPound
+                : displayedMaximum * GrainsPerPound;
+            MaxHumidityBox.Text = selectedUnit == HumidityRatioUnit.PoundsPerPound
+                ? convertedMaximum.ToString("0.########", CultureInfo.CurrentCulture)
+                : convertedMaximum.ToString("0.##", CultureInfo.CurrentCulture);
+        }
+
+        _displayedHumidityRatioUnit = selectedUnit;
+        MaxHumidityLabel.Text = selectedUnit == HumidityRatioUnit.PoundsPerPound
+            ? "Max humidity ratio (lb/lb dry air)"
+            : "Max humidity ratio (grains/lb dry air)";
+
         if (IsLoaded)
             RefreshPreview(showErrors: false);
     }
@@ -464,13 +494,21 @@ public partial class MainWindow : Window
             2 => 5.0,
             _ => 1.0,
         };
+        var humidityRatioUnit = HumidityRatioUnitCombo.SelectedIndex == 1
+            ? HumidityRatioUnit.PoundsPerPound
+            : HumidityRatioUnit.GrainsPerPound;
+        var displayedMaximumHumidity = ParseNumber(MaxHumidityBox, "Maximum humidity ratio");
+        var maximumHumidityGrains = humidityRatioUnit == HumidityRatioUnit.PoundsPerPound
+            ? displayedMaximumHumidity * GrainsPerPound
+            : displayedMaximumHumidity;
 
         return new ChartSettings
         {
             ElevationFeet = ParseNumber(ElevationBox, "Elevation"),
             MinDryBulbF = ParseNumber(MinTempBox, "Minimum dry-bulb temperature"),
             MaxDryBulbF = ParseNumber(MaxTempBox, "Maximum dry-bulb temperature"),
-            MaxHumidityGrainsPerLb = ParseNumber(MaxHumidityBox, "Maximum humidity ratio"),
+            MaxHumidityGrainsPerLb = maximumHumidityGrains,
+            HumidityRatioUnit = humidityRatioUnit,
             DryBulbGridIncrementF = gridIncrement,
             PaperWidthInches = width,
             PaperHeightInches = height,
@@ -486,11 +524,14 @@ public partial class MainWindow : Window
 
     private static double ParseNumber(TextBox textBox, string name)
     {
-        if (double.TryParse(textBox.Text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out var value) ||
-            double.TryParse(textBox.Text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out value))
+        if (TryParseNumber(textBox, out var value))
             return value;
         throw new FormatException($"{name} must be a number.");
     }
+
+    private static bool TryParseNumber(TextBox textBox, out double value)
+        => double.TryParse(textBox.Text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.CurrentCulture, out value) ||
+           double.TryParse(textBox.Text, NumberStyles.Float | NumberStyles.AllowThousands, CultureInfo.InvariantCulture, out value);
 
     private void ShowInputError(Exception exception)
         => MessageBox.Show(this, exception.Message, "Check chart settings", MessageBoxButton.OK, MessageBoxImage.Warning);

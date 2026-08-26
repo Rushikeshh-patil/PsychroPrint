@@ -57,10 +57,17 @@ Check(result.Scene.Elements.OfType<SceneText>().Any(text => text.Text == "ENTHAL
     "The printed chart must include a separate sloped enthalpy scale.");
 Check(!result.Scene.Elements.OfType<SceneText>().Any(text => text.Text == "WET BULB (deg F)"),
     "The chart must not include a redundant interior wet-bulb title.");
-Check(result.Scene.Elements.OfType<SceneText>().Any(text => text.Text == "HUMIDITY RATIO - LB MOISTURE / LB DRY AIR"),
-    "The right-side humidity-ratio ruler must identify the true lb/lb ratio units.");
-Check(result.Scene.Elements.OfType<SceneText>().Any(text => text.Text == "0.020"),
-    "The humidity-ratio ruler must display decimal lb/lb values rather than grains/lb values.");
+Check(result.Scene.Elements.OfType<SceneText>().Any(text => text.Text == "HUMIDITY RATIO - GRAINS MOISTURE / LB DRY AIR"),
+    "The default right-side humidity-ratio ruler must identify grains per pound of dry air.");
+Check(result.Scene.Elements.OfType<SceneText>().Any(text => text.Text == "200"),
+    "The default humidity-ratio ruler must display numbered grains-per-pound values.");
+var poundsPerPound = builder.Build(WithHumidityRatioUnit(settings, HumidityRatioUnit.PoundsPerPound));
+Check(poundsPerPound.Scene.Elements.OfType<SceneText>().Any(text => text.Text == "HUMIDITY RATIO - LB MOISTURE / LB DRY AIR"),
+    "The optional humidity-ratio ruler must identify lb/lb units.");
+Check(poundsPerPound.Scene.Elements.OfType<SceneText>().Any(text => text.Text == "0.020"),
+    "The optional lb/lb humidity-ratio ruler must display decimal values.");
+Near(poundsPerPound.Scene.PlotBounds.Width, result.Scene.PlotBounds.Width, 1e-9,
+    "Changing humidity-ratio display units must not change chart geometry");
 Check(!result.Scene.Elements.OfType<SceneText>().Any(text =>
         text.Text.Contains("Vector print output", StringComparison.OrdinalIgnoreCase) ||
         text.Text.Contains("IP units |", StringComparison.OrdinalIgnoreCase)),
@@ -236,22 +243,22 @@ Check(!result.Scene.Elements.OfType<SceneLine>().Any(line =>
 
 if (humidityRuler is not null)
 {
-    var ordinate001 = result.Scene.PlotBounds.Y + result.Scene.PlotBounds.Height -
-        0.001 * 7000 / settings.MaxHumidityGrainsPerLb * result.Scene.PlotBounds.Height;
-    var ordinate002 = result.Scene.PlotBounds.Y + result.Scene.PlotBounds.Height -
-        0.002 * 7000 / settings.MaxHumidityGrainsPerLb * result.Scene.PlotBounds.Height;
+    var ordinate005Grains = result.Scene.PlotBounds.Y + result.Scene.PlotBounds.Height -
+        5 / settings.MaxHumidityGrainsPerLb * result.Scene.PlotBounds.Height;
+    var ordinate020Grains = result.Scene.PlotBounds.Y + result.Scene.PlotBounds.Height -
+        20 / settings.MaxHumidityGrainsPerLb * result.Scene.PlotBounds.Height;
     var minorTick = result.Scene.Elements.OfType<SceneLine>()
-        .Where(line => Math.Abs(line.Start.Y - ordinate001) < 0.001 && Math.Abs(line.End.Y - ordinate001) < 0.001)
+        .Where(line => Math.Abs(line.Start.Y - ordinate005Grains) < 0.001 && Math.Abs(line.End.Y - ordinate005Grains) < 0.001)
         .OrderByDescending(line => Math.Abs(line.End.X - line.Start.X))
         .FirstOrDefault(line => line.Start.X > result.Scene.PlotBounds.X + result.Scene.PlotBounds.Width + 10);
     var majorTick = result.Scene.Elements.OfType<SceneLine>()
-        .Where(line => Math.Abs(line.Start.Y - ordinate002) < 0.001 && Math.Abs(line.End.Y - ordinate002) < 0.001)
+        .Where(line => Math.Abs(line.Start.Y - ordinate020Grains) < 0.001 && Math.Abs(line.End.Y - ordinate020Grains) < 0.001)
         .OrderByDescending(line => Math.Abs(line.End.X - line.Start.X))
         .FirstOrDefault(line => line.Start.X > result.Scene.PlotBounds.X + result.Scene.PlotBounds.Width + 10);
     Check(minorTick is not null && majorTick is not null &&
           Math.Abs(majorTick.End.X - majorTick.Start.X) > Math.Abs(minorTick.End.X - minorTick.Start.X) * 1.5 &&
           majorTick.StrokeWidth > minorTick.StrokeWidth,
-        "Numbered 0.002 lb/lb humidity-ratio values must use longer, heavier major ticks.");
+        "Numbered 20 grains/lb humidity-ratio values must use longer, heavier major ticks than 5-grain subdivisions.");
 }
 var coarseGrid = builder.Build(WithGridIncrement(settings, 5));
 Check(!coarseGrid.Scene.Elements.OfType<SceneLine>().Any(line =>
@@ -351,6 +358,7 @@ static ChartSettings WithElevation(ChartSettings source, double elevation) => ne
     MinDryBulbF = source.MinDryBulbF,
     MaxDryBulbF = source.MaxDryBulbF,
     MaxHumidityGrainsPerLb = source.MaxHumidityGrainsPerLb,
+    HumidityRatioUnit = source.HumidityRatioUnit,
     DryBulbGridIncrementF = source.DryBulbGridIncrementF,
     PaperName = source.PaperName,
     PaperWidthInches = source.PaperWidthInches,
@@ -369,6 +377,7 @@ static ChartSettings WithGridIncrement(ChartSettings source, double increment) =
     MinDryBulbF = source.MinDryBulbF,
     MaxDryBulbF = source.MaxDryBulbF,
     MaxHumidityGrainsPerLb = source.MaxHumidityGrainsPerLb,
+    HumidityRatioUnit = source.HumidityRatioUnit,
     DryBulbGridIncrementF = increment,
     PaperName = source.PaperName,
     PaperWidthInches = source.PaperWidthInches,
@@ -387,6 +396,7 @@ static ChartSettings WithPalette(ChartSettings source, ChartPalette palette) => 
     MinDryBulbF = source.MinDryBulbF,
     MaxDryBulbF = source.MaxDryBulbF,
     MaxHumidityGrainsPerLb = source.MaxHumidityGrainsPerLb,
+    HumidityRatioUnit = source.HumidityRatioUnit,
     DryBulbGridIncrementF = source.DryBulbGridIncrementF,
     PaperName = source.PaperName,
     PaperWidthInches = source.PaperWidthInches,
@@ -396,6 +406,25 @@ static ChartSettings WithPalette(ChartSettings source, ChartPalette palette) => 
     ShowEnthalpy = source.ShowEnthalpy,
     ShowSpecificVolume = source.ShowSpecificVolume,
     Palette = palette,
+    StatePoints = source.StatePoints,
+};
+
+static ChartSettings WithHumidityRatioUnit(ChartSettings source, HumidityRatioUnit unit) => new()
+{
+    ElevationFeet = source.ElevationFeet,
+    MinDryBulbF = source.MinDryBulbF,
+    MaxDryBulbF = source.MaxDryBulbF,
+    MaxHumidityGrainsPerLb = source.MaxHumidityGrainsPerLb,
+    HumidityRatioUnit = unit,
+    DryBulbGridIncrementF = source.DryBulbGridIncrementF,
+    PaperName = source.PaperName,
+    PaperWidthInches = source.PaperWidthInches,
+    PaperHeightInches = source.PaperHeightInches,
+    ShowRelativeHumidity = source.ShowRelativeHumidity,
+    ShowWetBulb = source.ShowWetBulb,
+    ShowEnthalpy = source.ShowEnthalpy,
+    ShowSpecificVolume = source.ShowSpecificVolume,
+    Palette = source.Palette,
     StatePoints = source.StatePoints,
 };
 

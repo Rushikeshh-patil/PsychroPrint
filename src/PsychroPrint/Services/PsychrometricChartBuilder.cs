@@ -15,8 +15,11 @@ public sealed class PsychrometricChartBuilder
 {
     private const double GrainsPerPound = 7000.0;
     private const double MinimumDisplayGrains = 0.01;
-    private const double HumidityRatioMinorIncrement = 0.001;
-    private const double HumidityRatioMajorIncrement = 0.002;
+    private const double GrainsScaleMinorIncrement = 5.0;
+    private const double GrainsScaleIntermediateIncrement = 10.0;
+    private const double GrainsScaleMajorIncrement = 20.0;
+    private const double PoundsScaleMinorIncrementGrains = 0.001 * GrainsPerPound;
+    private const double PoundsScaleMajorIncrementGrains = 0.002 * GrainsPerPound;
     private readonly Psychrometrics _psychrometrics = new(UnitSystem.IP);
     private readonly List<SceneRect> _lineLabelBounds = [];
 
@@ -156,17 +159,25 @@ public sealed class PsychrometricChartBuilder
                 (major ? 0.75 : 0.45) * scale));
         }
 
-        var maximumRatio = settings.MaxHumidityGrainsPerLb / GrainsPerPound;
-        for (var ratio = 0.0; ratio <= maximumRatio + 0.0000001; ratio += HumidityRatioMinorIncrement)
+        var minorIncrement = settings.HumidityRatioUnit == HumidityRatioUnit.GrainsPerPound
+            ? GrainsScaleMinorIncrement
+            : PoundsScaleMinorIncrementGrains;
+        var majorIncrement = settings.HumidityRatioUnit == HumidityRatioUnit.GrainsPerPound
+            ? GrainsScaleMajorIncrement
+            : PoundsScaleMajorIncrementGrains;
+        var intermediateIncrement = settings.HumidityRatioUnit == HumidityRatioUnit.GrainsPerPound
+            ? GrainsScaleIntermediateIncrement
+            : majorIncrement;
+        for (var grains = 0.0; grains <= settings.MaxHumidityGrainsPerLb + 0.0000001; grains += minorIncrement)
         {
-            var grains = ratio * GrainsPerPound;
-            var major = IsMultiple(ratio, HumidityRatioMajorIncrement);
+            var major = IsMultiple(grains, majorIncrement);
+            var intermediate = !major && IsMultiple(grains, intermediateIncrement);
             var startTemperature = FindTemperatureAtSaturationGrains(settings, pressure, grains);
             scene.Add(new SceneLine(
                 new ScenePoint(x(startTemperature), y(grains)),
                 new ScenePoint(plot.X + plot.Width, y(grains)),
-                major ? GridMajor : Grid,
-                (major ? 0.55 : 0.35) * scale));
+                major || intermediate ? GridMajor : Grid,
+                (major ? 0.55 : intermediate ? 0.43 : 0.30) * scale));
 
         }
 
@@ -205,33 +216,38 @@ public sealed class PsychrometricChartBuilder
     {
         var plotRight = plot.X + plot.Width;
         var axisX = plotRight + 38 * scale;
-        var maximumRatio = settings.MaxHumidityGrainsPerLb / GrainsPerPound;
-        var tickRatios = new List<double>();
+        var isGrains = settings.HumidityRatioUnit == HumidityRatioUnit.GrainsPerPound;
+        var minorIncrement = isGrains ? GrainsScaleMinorIncrement : PoundsScaleMinorIncrementGrains;
+        var intermediateIncrement = isGrains ? GrainsScaleIntermediateIncrement : PoundsScaleMajorIncrementGrains;
+        var majorIncrement = isGrains ? GrainsScaleMajorIncrement : PoundsScaleMajorIncrementGrains;
+        var tickGrains = new List<double>();
 
-        for (var ratio = 0.0; ratio <= maximumRatio + 0.0000001; ratio += HumidityRatioMinorIncrement)
-            tickRatios.Add(ratio);
+        for (var grains = 0.0; grains <= settings.MaxHumidityGrainsPerLb + 0.0000001; grains += minorIncrement)
+            tickGrains.Add(grains);
 
-        if (tickRatios.Count == 0 || Math.Abs(tickRatios[^1] - maximumRatio) > 0.0000001)
-            tickRatios.Add(maximumRatio);
+        if (tickGrains.Count == 0 || Math.Abs(tickGrains[^1] - settings.MaxHumidityGrainsPerLb) > 0.0000001)
+            tickGrains.Add(settings.MaxHumidityGrainsPerLb);
 
-        foreach (var ratio in tickRatios)
+        foreach (var grains in tickGrains)
         {
-            var grains = ratio * GrainsPerPound;
-            var endpoint = Math.Abs(ratio) < 0.0000001 || Math.Abs(ratio - maximumRatio) < 0.0000001;
-            var major = endpoint || IsMultiple(ratio, HumidityRatioMajorIncrement);
+            var endpoint = Math.Abs(grains) < 0.0000001 || Math.Abs(grains - settings.MaxHumidityGrainsPerLb) < 0.0000001;
+            var numbered = IsMultiple(grains, majorIncrement);
+            var major = endpoint || numbered;
+            var intermediate = !major && IsMultiple(grains, intermediateIncrement);
             var ordinate = y(grains);
 
             scene.Add(new SceneLine(
-                new ScenePoint(axisX - (major ? 5.4 : 2.3) * scale, ordinate),
-                new ScenePoint(axisX + (major ? 5.4 : 3.0) * scale, ordinate),
+                new ScenePoint(axisX - (major ? 5.4 : intermediate ? 3.6 : 2.3) * scale, ordinate),
+                new ScenePoint(axisX + (major ? 5.4 : intermediate ? 4.0 : 3.0) * scale, ordinate),
                 Ink,
-                (major ? 1.05 : 0.45) * scale));
+                (major ? 1.05 : intermediate ? 0.65 : 0.45) * scale));
 
             if (major)
             {
-                var label = endpoint && !IsMultiple(ratio, HumidityRatioMajorIncrement)
-                    ? ratio.ToString("0.0000", CultureInfo.InvariantCulture)
-                    : ratio.ToString("0.000", CultureInfo.InvariantCulture);
+                var ratio = grains / GrainsPerPound;
+                var label = isGrains
+                    ? grains.ToString(numbered ? "0" : "0.##", CultureInfo.InvariantCulture)
+                    : ratio.ToString(endpoint && !numbered ? "0.0000" : "0.000", CultureInfo.InvariantCulture);
                 scene.Add(new SceneText(
                     label,
                     new ScenePoint(axisX + 8 * scale, ordinate + 2.4 * scale),
@@ -246,7 +262,9 @@ public sealed class PsychrometricChartBuilder
             Ink,
             1.2 * scale));
         scene.Add(new SceneText(
-            "HUMIDITY RATIO - LB MOISTURE / LB DRY AIR",
+            isGrains
+                ? "HUMIDITY RATIO - GRAINS MOISTURE / LB DRY AIR"
+                : "HUMIDITY RATIO - LB MOISTURE / LB DRY AIR",
             new ScenePoint(axisX + 44 * scale, plot.Y + plot.Height / 2),
             7.6 * scale,
             Ink,

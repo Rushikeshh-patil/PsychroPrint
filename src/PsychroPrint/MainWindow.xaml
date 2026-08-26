@@ -96,8 +96,16 @@
                                     <TextBox x:Name="MaxTempBox" Text="120" Margin="0,4,0,0" LostKeyboardFocus="Input_LostKeyboardFocus" />
                                 </StackPanel>
                             </Grid>
-                            <TextBlock Text="Max humidity ratio (grains/lb dry air)" Foreground="{StaticResource MutedBrush}" />
+                            <TextBlock x:Name="MaxHumidityLabel" Text="Max humidity ratio (grains/lb dry air)" Foreground="{StaticResource MutedBrush}" />
                             <TextBox x:Name="MaxHumidityBox" Text="220" Margin="0,4,0,10" LostKeyboardFocus="Input_LostKeyboardFocus" />
+                            <TextBlock Text="Humidity-ratio units" Foreground="{StaticResource MutedBrush}" />
+                            <ComboBox x:Name="HumidityRatioUnitCombo"
+                                      Margin="0,4,0,10"
+                                      SelectedIndex="0"
+                                      SelectionChanged="HumidityRatioUnit_SelectionChanged">
+                                <ComboBoxItem Content="Grains moisture / lb dry air" />
+                                <ComboBoxItem Content="Lb moisture / lb dry air" />
+                            </ComboBox>
                             <TextBlock Text="Dry-bulb grid increment" Foreground="{StaticResource MutedBrush}" />
                             <ComboBox x:Name="GridIncrementCombo" Margin="0,4,0,16" SelectionChanged="PageOption_SelectionChanged" SelectedIndex="0">
                                 <ComboBoxItem Content="1 F - fine engineering grid" Tag="1" />

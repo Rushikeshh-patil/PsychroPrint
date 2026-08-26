@@ -13,6 +13,7 @@ PsychroPrint is a native Windows desktop app for producing accurate, print-ready
 
 - Calculates standard barometric pressure from a user-selected elevation in feet.
 - Draws dry-bulb temperature, humidity ratio, saturation, relative-humidity, wet-bulb, enthalpy, and specific-volume lines in IP units.
+- Displays humidity ratio in grains of moisture per pound of dry air by default, with an optional lb moisture/lb dry-air scale; the maximum-range input switches units with the printed ruler.
 - Labels wet-bulb temperature directly on the saturation boundary and places enthalpy on a separate offset scale connected to the constant-enthalpy family.
 - Supports Letter, Legal, 11 x 17 Tabloid/Ledger, ANSI C/D/E, Arch A/B/C/D/E, and custom paper dimensions in inches.
 - Supports portrait and landscape output.
@@ -33,7 +34,7 @@ For development:
 .\run.ps1
 ```
 
-Choose the elevation, paper, orientation, temperature range, and maximum humidity ratio. Select **Update preview**, then use **Export PDF** or **Print**. For PDF printing, select **Actual size** or **100%** rather than **Fit** when dimensional page fidelity matters.
+Choose the elevation, paper, orientation, temperature range, humidity-ratio units, and maximum humidity ratio. Select **Update preview**, then use **Export PDF** or **Print**. For PDF printing, select **Actual size** or **100%** rather than **Fit** when dimensional page fidelity matters.
 
 To run verification and create a self-contained portable executable:
 

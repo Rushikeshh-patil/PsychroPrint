@@ -28,12 +28,19 @@ public sealed record StatePoint(string Label, double DryBulbF, double RelativeHu
     public override string ToString() => $"{Label}: {DryBulbF:0.#} F DB / {RelativeHumidityPercent:0.#}% RH";
 }
 
+public enum HumidityRatioUnit
+{
+    GrainsPerPound,
+    PoundsPerPound,
+}
+
 public sealed class ChartSettings
 {
     public double ElevationFeet { get; init; } = 0;
     public double MinDryBulbF { get; init; } = 20;
     public double MaxDryBulbF { get; init; } = 120;
     public double MaxHumidityGrainsPerLb { get; init; } = 220;
+    public HumidityRatioUnit HumidityRatioUnit { get; init; } = HumidityRatioUnit.GrainsPerPound;
     public double DryBulbGridIncrementF { get; init; } = 1;
     public double PaperWidthInches { get; init; } = 17;
     public double PaperHeightInches { get; init; } = 11;
@@ -58,6 +65,8 @@ public sealed class ChartSettings
             throw new ArgumentOutOfRangeException(nameof(MaxDryBulbF), "Maximum dry-bulb temperature must be at least 10 F above the minimum and no more than 350 F.");
         if (MaxHumidityGrainsPerLb is < 20 or > 1000)
             throw new ArgumentOutOfRangeException(nameof(MaxHumidityGrainsPerLb), "Maximum humidity ratio must be between 20 and 1,000 grains/lb dry air.");
+        if (!Enum.IsDefined(HumidityRatioUnit))
+            throw new ArgumentOutOfRangeException(nameof(HumidityRatioUnit), "Select a supported humidity-ratio unit.");
         if (DryBulbGridIncrementF is not (1 or 2 or 5))
             throw new ArgumentOutOfRangeException(nameof(DryBulbGridIncrementF), "Dry-bulb grid increment must be 1 F, 2 F, or 5 F.");
         if (PaperWidthInches is < 4 or > 60 || PaperHeightInches is < 4 or > 60)
